@@ -136,3 +136,57 @@ ul.notes code,.card code{font-size:.92em;background:var(--card-2);padding:0 4px;
 .chip-btn.on{background:var(--line-soft);color:var(--line);border-color:transparent}
 .dep .foc-b{font:inherit;font-size:13px;line-height:1;border-radius:6px;border:1px solid #344255;background:#1a2431;color:#e9eef5;padding:5px 8px;cursor:pointer}
 .dep .foc-b:hover{border-color:#ffd54a;color:#ffd54a}
+
+/* ---------- 打 Kana digitado ---------- */
+.tk-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.tk-group{border:1px solid var(--rule);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--card-2)}
+.tk-grid{display:grid;gap:5px;grid-template-columns:22px repeat(var(--cols),minmax(0,1fr));align-items:stretch}
+.tk-row{font:inherit;border:0;background:transparent;cursor:pointer;color:var(--ink-3);font-size:14px;padding:0;line-height:1}
+.tk-row.all{color:var(--kana)}
+.tk-cell{font:inherit;border:1.5px solid var(--rule-2);border-radius:8px;background:var(--card);color:var(--ink);padding:3px 1px;cursor:pointer;text-align:center;line-height:1.1;min-width:0}
+.tk-cell:hover{border-color:var(--kana)}
+.tk-cell .a{font-family:var(--f-hand);font-size:21px;display:block}
+.tk-cell .b{font-size:10.5px;color:var(--ink-3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-cell.on{background:var(--kana);border-color:var(--kana);color:#fff}
+.tk-cell.on .b{color:#ffe3f0}
+.tk-hud{justify-content:center;font-size:17px}
+.tk-board{position:relative;padding:14px 14px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:text;min-height:300px}
+.tk-queue{display:flex;gap:6px;align-items:center;justify-content:center;overflow:hidden;width:100%;min-height:38px}
+.tk-q{font-family:var(--f-jp);font-size:19px;min-width:36px;padding:3px 6px;border-radius:7px;background:#1a2431;color:#7d8899;text-align:center;line-height:1.25}
+.tk-q.ok{background:#1f4d2f;color:#9be7b0}
+.tk-q.bad{background:#5a1f22;color:#ffb3b5}
+.tk-q.now{background:#ffd54a;color:#121a26;font-family:var(--f-sign);font-weight:700}
+.tk-kana{font-size:clamp(84px,18vw,160px);line-height:1.08;color:#ffd54a;text-align:center;min-height:1.1em;user-select:none}
+.tk-fbline{min-height:24px}
+.tk-fb{font-size:15px;font-weight:600}
+.tk-fb.ok{color:#9be7b0}
+.tk-fb.bad{color:#ffb3b5}
+.tk-in{display:flex;align-items:center;gap:8px}
+.tk-in input{flex:1;font-size:26px;text-align:center;letter-spacing:.06em;padding:10px 12px}
+.tk-x{font-weight:800;color:var(--bad);font-size:26px;width:26px;text-align:center;visibility:hidden}
+.tk-x.on{visibility:visible}
+.tk-party{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tk-spark{position:absolute;left:50%;top:52%;width:9px;height:9px;border-radius:50%;background:var(--c);animation:tkspark .7s ease-out forwards}
+@keyframes tkspark{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3);opacity:0}}
+.tk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tk-chip{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--rule);border-radius:8px;padding:2px 8px;background:var(--card-2);cursor:pointer}
+.tk-chip .k{font-family:var(--f-hand);font-size:20px}
+.tk-chip.bad{background:var(--bad-soft);border-color:transparent}
+.tk-hist{border-top:1px solid var(--rule);padding-top:8px}
+
+/* ---------- 📊 Maestria dos kana ---------- */
+.mq-grid{display:grid;gap:5px;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+.mq-cell{font:inherit;border:1.5px solid var(--rule-2);border-radius:8px;background:var(--card);color:var(--ink);padding:3px 1px;cursor:pointer;text-align:center;line-height:1.1;min-width:0}
+.mq-cell .a{font-family:var(--f-hand);font-size:21px;display:block}
+.mq-cell .b{font-size:10.5px;color:var(--ink-3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-cell.lv1,.mq-dot.lv1,.pill.lv1{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.mq-cell.lv2,.mq-dot.lv2,.pill.lv2{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.mq-cell.lv3,.mq-dot.lv3,.pill.lv3{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.mq-cell.lv1 .b,.mq-cell.lv2 .b,.mq-cell.lv3 .b{color:inherit;opacity:.85}
+.mq-dot{display:inline-block;width:12px;height:12px;border-radius:4px;border:1.5px solid var(--rule-2);background:var(--card);margin-left:10px}
+.mq-dot.lv0{margin-left:10px}
+.mq-legend{gap:4px}
+.mq-modes{flex-wrap:wrap}
+.mq-line{padding:6px 0;border-top:1px solid var(--rule)}
+.mq-big{font-family:var(--f-hand);font-size:64px;line-height:1;cursor:pointer}
+.tk-hud{gap:18px}

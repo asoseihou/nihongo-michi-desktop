@@ -1,5 +1,18 @@
 # Novidades
 
+## v0.3.0
+
+- **打 Kana digitado** (Jogos → Kana): aparece um kana e você digita o romaji. Escolha Hiragana,
+  Katakana ou os dois, e marque os kana um a um nos grupos Gojūon, Dakuon, Yōon e Dakuon Yōon. A
+  rodada termina quando a fila acaba; os que você errar voltam mais adiante. No fim: o tempo da
+  rodada, o recorde com a mesma seleção, a precisão, os errados e os mais demorados, além de um
+  histórico das rodadas. Opções de envio automático, fonte do kana, voz e sons. Três modos:
+  **Clássico** (o padrão: todos os kana dos quatro grupos), **Personalizado** (os que você marcar)
+  e **Reforço** (os que você menos domina; os fracos aparecem duas vezes).
+- **📊 Maestria dos kana** (Jogos): cada kana ganha um nível (dominado, quase lá, fraco ou ainda
+  não visto) pelas suas últimas respostas, no geral e em cada jogo (Kana digitado, Relâmpago,
+  Chuva, Ouvido, Escrever). Mostra quantos você já domina e quais precisam aparecer mais.
+
 ## v0.2.0
 
 - **Backup automático**: uma vez por dia o app guarda uma cópia do seu progresso em

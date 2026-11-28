@@ -67,10 +67,107 @@ pub struct KanaDoc {
     /// game → best score
     #[serde(deserialize_with = "de::f64_map", skip_serializing_if = "BTreeMap::is_empty")]
     pub best: BTreeMap<String, f64>,
+    /// Same numbers as `s`, per game (`type`, `flash`, `rain`, `listen`,
+    /// `write`): game → kana → [attempts, correct, average ms].
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub m: BTreeMap<String, BTreeMap<String, Vec<f64>>>,
+    /// 打 Kana digitado: chosen kana, options and past sessions.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub typing: Option<TypingDoc>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub u: Option<f64>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
+}
+
+/// Options of 打 Kana digitado.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TypingOpts {
+    /// When an answer is sent: `never` (Enter or space), `correct` (as soon
+    /// as it is right) or `always` (also as soon as it can no longer be right).
+    pub submit: String,
+    /// Pause after a mistake in `always` mode (ms).
+    pub mistake_ms: f64,
+    /// A missed kana goes back into the queue.
+    pub requeue: bool,
+    /// Show ✗ while the typed letters cannot lead to the answer.
+    pub mark: bool,
+    pub progress: bool,
+    /// A little burst on each right answer.
+    pub party: bool,
+    /// Kana font: `hand` (Klee One), `gothic` (BIZ UDPGothic) or `random`.
+    pub font: String,
+    /// Read the kana aloud after each answer.
+    pub voice: bool,
+    /// 0–100
+    pub voice_vol: f64,
+    /// Right/wrong sounds, 0–100.
+    pub sound_vol: f64,
+}
+
+impl Default for TypingOpts {
+    fn default() -> Self {
+        TypingOpts {
+            submit: "never".into(),
+            mistake_ms: 500.0,
+            requeue: true,
+            mark: false,
+            progress: true,
+            party: true,
+            font: "hand".into(),
+            voice: true,
+            voice_vol: 70.0,
+            sound_vol: 40.0,
+        }
+    }
+}
+
+/// A kana missed in a session, and how many times.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct TypingMiss {
+    pub k: String,
+    pub n: f64,
+}
+
+/// One finished (or stopped) session of 打 Kana digitado.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TypingSession {
+    /// Start time as text: unique, so two PCs' histories join without duplicates.
+    pub id: String,
+    pub at: f64,
+    /// classic | custom | weak
+    pub mode: String,
+    /// h | k | hk
+    pub script: String,
+    /// Signature of the kana chosen (sessions with the same key compare times).
+    pub key: String,
+    /// Kana in the queue at the start.
+    pub total: f64,
+    /// Answers given (a requeued kana counts again).
+    pub answered: f64,
+    pub correct: f64,
+    /// Time spent answering (ms).
+    pub ms: f64,
+    /// The whole queue was answered.
+    pub done: bool,
+    pub miss: Vec<TypingMiss>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TypingDoc {
+    /// classic (all kana, the default) | custom (the kana chosen) | weak
+    /// (the least mastered, the weakest twice). Empty = classic.
+    pub mode: String,
+    /// h | k | hk (empty = hiragana)
+    pub script: String,
+    /// Hiragana of the chosen kana (empty = the default choice).
+    pub sel: Vec<String>,
+    pub opts: TypingOpts,
+    pub hist: Vec<TypingSession>,
 }
 
 impl KanaDoc {

@@ -86,6 +86,25 @@ pub fn say(text: &str, rate: Option<f64>) {
     }
 }
 
+/// Says `text` at a volume (0–1) without the "no voice" toast; false when
+/// there is no Japanese voice to say it (games call it on every answer).
+pub fn say_quiet(text: &str, volume: f64) -> bool {
+    let text = plain_j(text);
+    let (Some(s), Some(v)) = (synth(), PICKED.with(|p| p.borrow().clone())) else { return false };
+    if text.is_empty() {
+        return true;
+    }
+    s.cancel();
+    if let Ok(u) = SpeechSynthesisUtterance::new_with_text(&text) {
+        u.set_voice(Some(&v));
+        u.set_lang(&v.lang());
+        u.set_rate(store::read(|s| s.p.tts_rate).clamp(0.5, 1.5) as f32);
+        u.set_volume(volume.clamp(0.0, 1.0) as f32);
+        s.speak(&u);
+    }
+    true
+}
+
 /// `await say(text)`: resolves when the utterance ends (or after 15 s).
 pub async fn say_wait(text: &str, rate: Option<f64>) {
     let text = plain_j(text);

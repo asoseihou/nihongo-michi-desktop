@@ -18,22 +18,31 @@ use wasm_bindgen_futures::spawn_local;
 
 /* ---------------- kana stats ---------------- */
 
-/// `kanaStat(k, ok, ms)`: [attempts, correct, avg ms], kept to the last ~30.
-pub fn kana_stat(k: &str, ok: bool, ms: f64) {
+/// One answer into [attempts, correct, avg ms], kept to the last ~30 (the
+/// average only moves with timed answers: `ms` 0 means "not timed").
+fn stat_into(x: &mut Vec<f64>, ok: bool, ms: f64) {
+    while x.len() < 3 {
+        x.push(0.0);
+    }
+    x[0] += 1.0;
+    if ok {
+        x[1] += 1.0;
+    }
+    if ms > 0.0 {
+        x[2] = if x[2] > 0.0 { (x[2] * 0.7 + ms * 0.3).round() } else { ms.round() };
+    }
+    if x[0] > 30.0 {
+        x[1] = (x[1] * 30.0 / x[0]).round();
+        x[0] = 30.0;
+    }
+}
+
+/// `kanaStat(k, ok, ms)`, overall and for the game (`mode`) the answer came from.
+pub fn kana_stat(mode: &str, k: &str, ok: bool, ms: f64) {
     store::write(&["kana"], |s| {
-        let x = s.ks.s.entry(k.to_string()).or_insert_with(|| vec![0.0, 0.0, 0.0]);
-        while x.len() < 3 {
-            x.push(0.0);
-        }
-        x[0] += 1.0;
-        if ok {
-            x[1] += 1.0;
-        }
-        x[2] = if x[2] > 0.0 { (x[2] * 0.7 + ms * 0.3).round() } else { ms };
-        if x[0] > 30.0 {
-            x[1] = (x[1] * 30.0 / x[0]).round();
-            x[0] = 30.0;
-        }
+        stat_into(s.ks.s.entry(k.to_string()).or_insert_with(|| vec![0.0, 0.0, 0.0]), ok, ms);
+        let per = s.ks.m.entry(mode.to_string()).or_default();
+        stat_into(per.entry(k.to_string()).or_insert_with(|| vec![0.0, 0.0, 0.0]), ok, ms);
     });
 }
 
@@ -60,7 +69,7 @@ pub fn weighted_kana(pool: &[KanaItem], avoid: Option<&str>) -> KanaItem {
 }
 
 /// `gameDone`: counts a game for today (Today board: "Minigame").
-fn game_done(xp: f64) {
+pub(crate) fn game_done(xp: f64) {
     store::with_today(|d| d.games += 1.0);
     store::add_xp(xp);
 }
@@ -273,7 +282,15 @@ fn conj_wrong(v: &Verb, form: &str) -> Vec<String> {
 /* ---------------- hub ---------------- */
 
 /// (id, glyph, name, description, group, colour)
-const GAMES: [(&str, &str, &str, &str, &str, &str); 10] = [
+const GAMES: [(&str, &str, &str, &str, &str, &str); 11] = [
+    (
+        "type",
+        "打",
+        "Kana digitado",
+        "Digite o romaji de cada kana que você marcou, até acabar a fila. No fim: o tempo e os erros.",
+        "kana",
+        "var(--kana)",
+    ),
     (
         "flash",
         "⚡",
@@ -383,7 +400,11 @@ fn hub(game: RwSignal<Option<(String, Option<String>)>>) -> AnyView {
     view! {
         <div class="row-between"><h1>"Jogos"</h1><button class="btn sm" on:click=|_| go("frases", None)>"Jogos de frases →"</button></div>
         {groups}
-        <div class="card stack"><div class="eyebrow">"Seus kana mais fracos"</div><div inner_html=weak_html></div></div>
+        <div class="card stack">
+            <div class="row-between"><div class="eyebrow">"Seus kana mais fracos"</div>
+                <button class="btn sm" on:click=move |_| game.set(Some(("mastery".to_string(), None)))>"📊 Maestria dos kana"</button></div>
+            <div inner_html=weak_html></div>
+        </div>
     }
     .into_any()
 }
@@ -403,6 +424,8 @@ fn head(title: &'static str, back: Callback<()>, extra: AnyView) -> AnyView {
 
 fn title_of(id: &str) -> &'static str {
     match id {
+        "type" => crate::views::digitar::TITLE,
+        "mastery" => "📊 Maestria dos kana",
         "flash" => "⚡ Relâmpago",
         "rain" => "雨 Chuva de Kana",
         "memory" => "対 Pares",
@@ -439,6 +462,12 @@ fn GameScreen(id: String, spec: String, back: Callback<()>) -> impl IntoView {
     move || {
         if id2 == "conj" {
             return view! { <ConjGame back=back/> }.into_any();
+        }
+        if id2 == "type" {
+            return view! { <crate::views::digitar::TypeKana back=back start_mode=spec.get_untracked()/> }.into_any();
+        }
+        if id2 == "mastery" {
+            return view! { <crate::views::maestria::Mastery back=back/> }.into_any();
         }
         if !running.get() {
             return setup(title, desc_of(&id2), spec, running, back);
@@ -635,7 +664,7 @@ fn Flash(pool: Vec<KanaItem>, back: Callback<()>, again: Callback<()>) -> impl I
                 {options(opts, fq.cur.k.clone(), picked, fq.reverse, false, move |k| {
                     if ended.get_untracked() { return; }
                     let ok = k == cur.k;
-                    kana_stat(&cur.k, ok, js_sys::Date::now() - shown_at);
+                    kana_stat("flash", &cur.k, ok, js_sys::Date::now() - shown_at);
                     if ok {
                         score.update(|s| *s += 1 + combo.get_untracked() / 5);
                         combo.update(|c| *c += 1);
@@ -695,7 +724,7 @@ fn Rain(pool: Vec<KanaItem>, back: Callback<()>, again: Callback<()>) -> impl In
             let _ = d.el.class_list().add_1("hit");
             let el = d.el.clone();
             set_timeout(move || el.remove(), std::time::Duration::from_millis(300));
-            kana_stat(&d.x.k, true, js_sys::Date::now() - d.born);
+            kana_stat("rain", &d.x.k, true, js_sys::Date::now() - d.born);
             score.update(|v| *v += 1);
             if score.get_untracked() % 10 == 0 {
                 s.speed += 9.0;
@@ -755,7 +784,7 @@ fn Rain(pool: Vec<KanaItem>, back: Callback<()>, again: Callback<()>) -> impl In
                 for i in fallen.into_iter().rev() {
                     let d = s.drops.remove(i);
                     d.el.remove();
-                    kana_stat(&d.x.k, false, 0.0);
+                    kana_stat("rain", &d.x.k, false, 0.0);
                     lives.update(|l| *l -= 1);
                     toast(&format!("{} = {}", d.x.k, d.x.r), "");
                 }
@@ -1095,7 +1124,7 @@ fn Rounds(
                 <div style="width:100%">{options(r.opts.clone(), r.right.clone(), picked, jp, one_col, move |k| {
                     let good = k == r2.right;
                     if good { ok.update(|x| *x += 1); }
-                    if stat { kana_stat(&r2.right, good, 0.0); }
+                    if stat { kana_stat("listen", &r2.right, good, 0.0); }
                     if !listen { say(&r2.say, None); }
                     set_timeout(move || if n.try_get_untracked().is_some() { next() }, std::time::Duration::from_millis(match (listen, good) { (true, true) => 500, (true, false) => 1300, (false, true) => 700, _ => 1500 }));
                 })}</div>
@@ -1248,7 +1277,7 @@ fn WriteKana(pool: Vec<KanaItem>, back: Callback<()>) -> impl IntoView {
                     let k = cur.get_untracked().k;
                     let k2 = k.clone();
                     view! { <StrokeQuiz ch=k paths=p blind=blind.get_untracked()
-                        on_score=Callback::new(move |pct: u32| kana_stat(&k2, pct >= 80, 0.0))
+                        on_score=Callback::new(move |pct: u32| kana_stat("write", &k2, pct >= 80, 0.0))
                         on_out=Callback::new(move |_| next())/> }.into_any()
                 }
             }}
